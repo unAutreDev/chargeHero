@@ -1,0 +1,25 @@
+$color-bg: #e1edfa;
+$color-surface: #161a23;
+$color-primary: #00ff9d; // Neon Green
+$color-secondary: #00d4ff; // Charging Blue
+$color-warning: #ffb800; // Energy Yellow
+$color-danger: #ff4d4d; // Error Red
+$color-text: #161a23;
+$color-text-dim: #94a3b8;
+
+$color-cell-border: #439475;
+$color-station: #3cd399;
+
+$grid-size: 40;
+$cell-size: 40px;
+$cell-size-mobile: 20px;
+
+$shadow-neon: 0 0 10px rgba($color-primary, 0.4);
+$transition-speed: 0.3s;
+
+:root {
+    --primary: #{$color-primary};
+    --secondary: #{$color-secondary};
+    --bg: #{$color-bg};
+    --surface: #{$color-surface};
+}
