@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Application\ChargingStation\ChargingStationHandler;
 use App\Domain\ChargingStation\ChargingStationRepositoryInterface;
 use App\Domain\ChargingStation\Enum\ChargingStationEvent;
 use App\Domain\ChargingStation\Model\ChargingStationModel;
@@ -18,9 +19,7 @@ final class StationChargingController extends AbstractController
 {
 
     public function __construct(
-        private readonly ChargingStationRepositoryInterface $repository,
-        private readonly HubInterface $hub,
-        private readonly SerializerInterface $serializer
+        private readonly ChargingStationHandler $chargingStationHandler,
     ) {
     }
 
@@ -30,23 +29,7 @@ final class StationChargingController extends AbstractController
         #[MapRequestPayload] ChargingStationModel $station
     ): JsonResponse {
 
-        $id = $this->repository->save($station);
-
-        $stationUpdated = new ChargingStationModel(
-            $id,
-            $station->getName(),
-            $station->getStatus(),
-            $station->getLocation()
-        );
-
-        $this->hub->publish(new Update(
-            'https://charge-hero.com/status',
-            $this->serializer->serialize([
-                'type' => ChargingStationEvent::STATION_CREATED->value,
-                'payload' => $stationUpdated
-            ], 'json')
-        ));
-
+        $this->chargingStationHandler->create($station);
         return new JsonResponse(['status' => 'Station added!']);
     }
 
@@ -54,15 +37,8 @@ final class StationChargingController extends AbstractController
     public function deleteStation(
         string $id
     ): JsonResponse {
-        $this->repository->delete($id);
 
-        $this->hub->publish(new Update(
-            'https://charge-hero.com/status',
-            json_encode([
-                'type' => ChargingStationEvent::STATION_DELETED->value,
-                'payload' => ['id' => $id]
-            ])
-        ));
+        $this->chargingStationHandler->delete($id);
 
         return new JsonResponse(['status' => 'Station deleted!']);
     }
@@ -71,27 +47,12 @@ final class StationChargingController extends AbstractController
     public function repairStation(
         string $id
     ): JsonResponse {
-        $station = $this->repository->findById($id);
-        if (!$station) {
-            return new JsonResponse(['error' => 'Station not found'], Response::HTTP_NOT_FOUND);
+
+        try {
+            $this->chargingStationHandler->repair($id);
+        } catch (\Exception $e) {
+            return new JsonResponse(['error' => 'Failed to repair station'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
-
-        // Simulating repair by updating status
-        $updatedStation = new ChargingStationModel(
-            $id,
-            $station->getName(),
-            'available',
-            $station->getLocation()
-        );
-        $this->repository->save($updatedStation);
-
-        $this->hub->publish(new Update(
-            'https://charge-hero.com/status',
-            $this->serializer->serialize([
-                'type' => ChargingStationEvent::STATION_UPDATED->value,
-                'payload' => $updatedStation
-            ], 'json')
-        ));
 
         return new JsonResponse(['status' => 'Station repaired!']);
     }
